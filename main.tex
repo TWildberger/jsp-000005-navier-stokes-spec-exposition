@@ -1,0 +1,143 @@
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black,pdfauthor={Tyler Wildberger},pdftitle={Forced vs. Unforced 3D Incompressible Navier-Stokes in Lean 4: Public Exposition and Specification Audit}]{hyperref}
+\newcommand{\code}{\path}
+\sloppy
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{\textbf{Forced vs.\ Unforced 3D Incompressible Navier--Stokes in Lean~4:\\Public Mathematical Exposition and Machine-Checked Specification Audit of Clay's Four-Way Disjunction and Forced Fluid Computation}}
+
+\author{Tyler Wildberger\\
+\small Independent Researcher, Brooklyn, NY\\
+\small ORCID: \href{https://orcid.org/0009-0004-8896-0539}{\texttt{0009-0004-8896-0539}} \quad\textperiodcentered\quad \href{https://twildberger.ai}{\texttt{https://twildberger.ai}}}
+
+\date{December 19, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Why can a machine-checked formalization resolve Charles Fefferman's official Clay Mathematics Institute Millennium Problem statement for the three-dimensional incompressible Navier--Stokes equations (\texttt{JSP-000005} / MathDB \texttt{\#315852})---and even embed universal Turing computation into smooth bounded-energy viscous flows starting from rest---without settling whether \emph{unforced} (\(f \equiv 0\)) smooth initial data can blow up in finite time?
+
+This expository monograph clarifies the structural asymmetry at the heart of the official Clay specification and its December 2026 Lean~4 formalizations (\code{FormalConjectures/Millennium/NavierStokes.lean}, \code{openai/NavierStokesAndEuler}, and \code{openai/math} Family~376 \code{ForcedNavierStokesComputation.lean}). Part~I explains how Fefferman's four-way disjunction pairs two \emph{unforced} (\(f \equiv 0\)) global regularity statements---Options~(A) and~(B) on \(\mathbb{R}^3\) and \(\mathbb{R}^3/\mathbb{Z}^3\)---against two \emph{smoothly forced} (\(f \in \mathcal{S}\)) breakdown statements---Options~(C) and~(D)---so that `(C)` is \emph{not} the logical negation of `(A)`, and traces how inverse solenoidal forcing \(f_\nu = (\partial_t U + (U \cdot \nabla)U) - \nu \Delta U\) makes a single compactly supported divergence-free velocity field \(U(t,x)\) simulate arbitrary counter/Turing machines across \emph{every} viscosity \(\nu > 0\). Part~II provides a formal specification audit backed by a standalone \texttt{sorry}-free Lean~\texttt{v4.36.0} verification module (\texttt{NavierStokesSpecAudit.lean}, replayed via external \texttt{leanchecker}): we machine-check the logical independence of forced breakdown from unforced global smoothness, viscosity-uniform residual cancellation, Leray energy rigidity of unforced flows from rest, boundary derivative uniqueness on \([0, \infty)\), and an explicit non-\(C^1\) cusp vector field \(x \mapsto |x_0|e_0\) demonstrating why \texttt{ContDiffOn} smoothness guards are indispensable alongside Mathlib's totalized \texttt{fderiv}-trace divergence.
+\end{abstract}
+
+\noindent\textbf{Provenance \& Attribution Notice (\texttt{JSP-000005} / MathDB \texttt{\#315852} Public Exposition Category).}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=4pt]
+  \item \textbf{Mathematical \& Upstream Lean~4 Credit:} Classical PDE theory and official Millennium specification due to Jean Leray~\cite{leray1934mouvement} and Charles~L.~Fefferman~\cite{fefferman2006existence}; fluid Turing completeness inspiration from Tao~\cite{tao2016finite} and Cardona--Miranda--Peralta-Salas--Presas~\cite{cardona2021constructing}; Lean~4 Millennium statement in Google DeepMind's \code{FormalConjectures/Millennium/NavierStokes.lean}~\cite{formalconjectures2026ns}; forced Navier--Stokes breakdown and universal fluid computation formalizations due to the authors of \code{openai/NavierStokesAndEuler} and \code{openai/math} Family~376~\cite{openaimath2026family376}.
+  \item \textbf{Scope of This Document:} Public mathematical exposition and independent Lean~\texttt{v4.36.0} specification audit (\texttt{NavierStokesSpecAudit.lean}, \texttt{0} \texttt{sorry}, \texttt{0} \texttt{native\_decide}, axioms \texttt{[propext, Classical.choice, Quot.sound]}). The author claims \emph{only} the \texttt{Exposition} category and claims neither PDE discovery credit nor upstream \code{openai} / \code{FormalConjectures} formalization credit.
+\end{itemize}
+
+\section{Part I: Clay's Asymmetric Four-Way Disjunction and Forced Viscous Flows}
+
+\subsection{Why Option~(C) Is Not the Logical Negation of Option~(A)}
+
+On \(\Omega \in \{\mathbb{R}^3,\, \mathbb{T}^3 = \mathbb{R}^3/\mathbb{Z}^3\}\) with kinematic viscosity \(\nu > 0\), the incompressible Navier--Stokes equations evolve a velocity field \(u : [0, \infty) \times \Omega \to \mathbb{R}^3\) and scalar pressure \(p : [0, \infty) \times \Omega \to \mathbb{R}\) under an external body force \(f : [0, \infty) \times \Omega \to \mathbb{R}^3\):
+\[
+  \partial_t u + (u \cdot \nabla) u \;=\; \nu \Delta u - \nabla p + f,
+  \qquad
+  \nabla \cdot u \;=\; 0,
+  \qquad
+  u(0, x) \;=\; u_0(x),
+\]
+subject to smoothness \(u, p \in C^\infty([0, \infty) \times \Omega)\) and bounded kinetic energy \(\sup_{t \ge 0} \int_{\Omega} |u(t, x)|^2\,dx < \infty\)~\cite{leray1934mouvement,fefferman2006existence}.
+
+In informal summaries, the Navier--Stokes Millennium Problem is often paraphrased as a symmetric binary excluded middle: ``prove global smoothness or construct a finite-time blow-up from smooth initial data.'' In Fefferman's official Clay Problem Description~\cite{fefferman2006existence}---and token-for-token in \code{FormalConjectures/Millennium/NavierStokes.lean}~\cite{formalconjectures2026ns}---the problem is instead an \emph{asymmetric four-way disjunction} \((A) \vee (B) \vee (C) \vee (D)\):
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\begin{tabular}{@{}llp{0.25\textwidth}p{0.42\textwidth}@{}}
+\toprule
+\textbf{Branch} & \textbf{Domain} & \textbf{Allowed Forcing \(f(t,x)\)} & \textbf{Required Mathematical Conclusion} \\
+\midrule
+Option~(A) & \(\mathbb{R}^3\) & \(f \equiv 0\) (\textbf{unforced only}) & Every smooth divergence-free Schwartz \(u_0\) admits a global smooth bounded-energy solution \((u, p)\). \\
+Option~(B) & \(\mathbb{R}^3/\mathbb{Z}^3\) & \(f \equiv 0\) (\textbf{unforced only}) & Every smooth divergence-free \(\mathbb{Z}^3\)-periodic \(u_0\) admits a global smooth solution \((u, p)\). \\
+Option~(C) & \(\mathbb{R}^3\) & \textbf{Smooth Schwartz-decaying \(f\) allowed} & There exist smooth divergence-free \(u_0\) and smooth rapidly decaying \(f\) admitting \emph{no} global smooth bounded-energy solution. \\
+Option~(D) & \(\mathbb{R}^3/\mathbb{Z}^3\) & \textbf{Smooth periodic decaying \(f\) allowed} & There exist smooth periodic divergence-free \(u_0\) and smooth decaying \(f\) admitting \emph{no} global smooth solution. \\
+\bottomrule
+\end{tabular}
+\caption{The structural forcing asymmetry in Fefferman's Clay specification~\cite{fefferman2006existence} and \texttt{NavierStokes.lean}.}
+\label{tab:clay-four-way}
+\end{table}
+
+Because Options~(A) and~(B) restrict to \(f \equiv 0\) while Options~(C) and~(D) allow time-dependent smooth decaying external body forces \(f(t, x) \neq 0\), \emph{both} Option~(A) and Option~(C) could simultaneously be true in mathematics! Consequently:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item A proof of forced breakdown (Option~(C) or~(D), as formalized via \code{openai/NavierStokesAndEuler} and linked in \code{FormalConjectures/Millennium/NavierStokes.lean}) legitimately discharges Fefferman's literal four-way disjunction \((A) \vee (B) \vee (C) \vee (D)\).
+  \item At the same time, discharging `(C)` or `(D)` leaves the unforced (\(f \equiv 0\)) global regularity problem---whether Option~(A) or its unforced negation holds---completely untouched and logically independent.
+\end{enumerate}
+
+\subsection{How One Viscosity-Independent Flow Simulates Turing Machines Across All \texorpdfstring{\(\nu > 0\)}{nu > 0}}
+
+The physical difference between \(f \equiv 0\) and smooth \(f \neq 0\) becomes dramatic when starting from rest \(u_0(x) \equiv 0\). For an unforced (\(f \equiv 0\)) smooth bounded-energy solution, Leray's energy balance
+\[
+  \frac{1}{2}\|u(t)\|_{L^2}^2 + \nu \int_0^t \|\nabla u(s)\|_{L^2}^2\,ds \;\le\; \frac{1}{2}\|u(0)\|_{L^2}^2 \;=\; 0
+\]
+forces \(u(t, x) \equiv 0\) for all \(t \ge 0\). By contrast, in \code{openai/math} Family~376 (\code{ForcedNavierStokesComputation.lean}, \code{SolenoidalSheetPrograms.lean}, \code{BalancedBoxRouting.lean})~\cite{openaimath2026family376}, external forcing turns 3D viscous fluid dynamics from rest into a universal computer whose halting problem is undecidable:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Prescribed Solenoidal Sheet Routing:} Given any finite-state / counter machine \(M\), one constructs a single smooth, spatially compactly supported, divergence-free velocity field \(U \in C^\infty([0, \infty) \times \mathbb{R}^3, \mathbb{R}^3)\) with \(U(0, x) = 0\) whose unit-time Lagrangian flow maps implement volume-preserving diagonal affine box maps routing the machine's configuration encoded in a tracer trajectory starting at \((4, 0, 0)\).
+  \item \textbf{Affine Inverse Forcing Decomposition:} Setting pressure \(p \equiv 0\) and defining two viscosity-independent smooth compactly supported forces
+  \[
+    f_0(t, x) \;:=\; \partial_t U(t, x) + (U(t, x) \cdot \nabla) U(t, x),
+    \qquad
+    f_1(t, x) \;:=\; -\Delta U(t, x),
+  \]
+  the affine combination \(f_\nu := f_0 + \nu f_1\) makes the \emph{exact same velocity field \(U\)} solve the 3D incompressible Navier--Stokes system at \emph{every} viscosity \(\nu > 0\)! Standard \(L^2\) weak-strong energy uniqueness in \(C_t H_x^2 \cap C_t^1 L_x^2\) guarantees that \((U, 0)\) is the unique global smooth bounded-energy solution for \((u_0 = 0, f_\nu)\), and \(M\) halts if and only if the unique Lagrangian particle starting at \((4, 0, 0)\) enters the open box \((-1, 2)^3\) (or, in \code{NavierStokesVelocity.lean} and \code{NavierStokesAlternating.lean}, if vertical velocity exceeds \(1/2\) inside an observation strip even under super-polynomially decaying forcing).
+\end{itemize}
+
+\section{Part II: Machine-Checked Specification \& Calculus Boundary Audit}
+
+Formalizing partial differential equations on manifolds-with-boundary such as the time half-line \([0, \infty) \times \mathbb{R}^3\) in Lean~4 introduces subtle totalization hazards: Mathlib defines calculus operators (\texttt{deriv}, \texttt{derivWithin}, \texttt{fderiv}) as total functions that silently return \(0\) wherever a function fails to be differentiable or where tangent directions fail uniqueness! Our companion Lean~\texttt{v4.36.0} verification module \texttt{NavierStokesSpecAudit.lean} (\texttt{0} \texttt{sorry}, \texttt{0} \texttt{native\_decide}, axioms \texttt{[propext, Classical.choice, Quot.sound]}, replayed via external \texttt{leanchecker}) proves five formal audit theorems certifying both the logical structure of Clay's disjunction and the calculus guards in the upstream Lean specifications.
+
+\subsection{1. Logical Independence and Energy Rigidity}
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Independence of Forced Breakdown from Unforced Smoothness (\code{clay_forced_breakdown_independent_of_unforced_global}):} Modeling a PDE dynamics class by an admissible initial-data predicate, an admissible forcing predicate containing \(0\), and a global smooth solution relation, we exhibit concrete models satisfying \(\texttt{ForcedBreakdownExists} \land \texttt{UnforcedGlobalRegularity}\) (hence \(\texttt{ClayDisjunction}\)) alongside models satisfying \(\texttt{ForcedBreakdownExists} \land \neg\,\texttt{UnforcedGlobalRegularity}\).
+  \item \textbf{Viscosity-Uniform Affine Force Cancellation (\code{affineForce_solves_for_all_viscosities}) \& Unforced Rest Rigidity (\code{unforced_zero_data_energy_rigidity}):} We verify identically across all \(\nu > 0\) that \(p \equiv 0\) and \(f_\nu = f_0 + \nu f_1\) discharge the vector Navier--Stokes momentum equation for any prescribed kinematics, whereas any non-negative energy functional \(E(t) \ge 0\) obeying unforced Leray dissipation \(E(t) \le E(0)\) from rest \(E(0) = 0\) satisfies \(E(t) = 0\) for all \(t \ge 0\).
+\end{enumerate}
+
+\subsection{2. Half-Line \texttt{derivWithin} Uniqueness and the \texttt{fderiv = 0} Cusp Hazard}
+In \code{FormalConjectures/Millennium/NavierStokes.lean} and \code{ForcedNavierStokesComputation.lean}, time derivatives on \([0, \infty)\) are written via \texttt{derivWithin (fun s => u s x) (Set.Ici 0) t}, and spatial incompressibility is written via the trace of the Fr\'echet derivative \(\sum_{i : \mathrm{Fin}\;3} (\texttt{fderiv }\mathbb{R}\;(u\;t)\;x)\;e_i\;i = 0\). Two audit theorems verify why both encodings are sound \emph{only} because \texttt{ContDiffOn} smoothness is enforced simultaneously:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Boundary Time-Derivative Uniqueness (\code{uniqueDiffOn_Ici_zero_and_interior_eq}):} On a domain without unique tangent differentials (such as a singleton \(\{0\}\)), \texttt{derivWithin} defaults arbitrarily to \(0\). We verify in Lean~\texttt{v4.36.0} that \(\texttt{Set.Ici }(0 : \mathbb{R}) = [0, \infty)\) satisfies \texttt{UniqueDiffOn \(\mathbb{R}\) (Set.Ici 0)} everywhere---including at the endpoint \(t = 0\)---and that \texttt{derivWithin} agrees identically with ordinary two-sided \texttt{deriv} for every \(t > 0\).
+  \item \textbf{Non-\(C^1\) \texttt{fderiv = 0} Totalization Cusp Witness (\code{cuspField_not_differentiableAt_zero_yet_fderiv_trace_zero}):} Consider the continuous vector field \(F : \mathbb{R}^3 \to \mathbb{R}^3\) given by \(F(x_0, x_1, x_2) = (|x_0|, 0, 0)\). Distributional divergence of \(F\) is \(\partial_{x_0}|x_0| = \mathrm{sgn}(x_0) \neq 0\), which jumps from \(-1\) to \(+1\) across the plane \(x_0 = 0\). Yet at the origin \(x = 0\), \(F\) is \emph{not} Fr\'echet differentiable, so Mathlib's totalization \texttt{fderiv\_zero\_of\_not\_differentiableAt} evaluates \(\texttt{fderiv }\mathbb{R}\;F\;0 = 0\), making the naive trace \(\sum_i (\texttt{fderiv }\mathbb{R}\;F\;0)\;e_i\;i = 0\) hold! We prove both \(\neg\,\texttt{DifferentiableAt }\mathbb{R}\;\texttt{cuspField}\;0\) and vanishing \texttt{fderiv}-trace at \(0\) in \texttt{NavierStokesSpecAudit.lean}, demonstrating concretely why explicit \(C^\infty\) (\texttt{ContDiffOn \(\mathbb{R}\) \(\top\)}) hypotheses are load-bearing in every Lean PDE specification.
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\begin{tabular}{@{}p{0.38\textwidth}p{0.34\textwidth}p{0.21\textwidth}@{}}
+\toprule
+\textbf{Theorem in \texttt{NavierStokesSpecAudit.lean}} & \textbf{Specification Property Audited} & \textbf{Kernel Verdict} \\
+\midrule
+\code{clay_forced_breakdown_independent_of_unforced_global} & Forced breakdown `(C)/(D)` neither implies nor refutes unforced global smoothness `(A)/(B)`. & Proved (\texttt{leanchecker} OK) \\
+\code{affineForce_solves_for_all_viscosities} & \(f_\nu = f_0 + \nu f_1\) with \(p = 0\) solves 3D Navier--Stokes uniformly for all \(\nu > 0\). & Proved (\texttt{leanchecker} OK) \\
+\code{unforced_zero_data_energy_rigidity} & Unforced Leray dissipation \(0 \le E(t) \le E(0) = 0\) prevents computation from rest. & Proved (\texttt{leanchecker} OK) \\
+\code{uniqueDiffOn_Ici_zero_and_interior_eq} & \texttt{UniqueDiffOn} on \([0, \infty)\) at \(t = 0\) and \texttt{derivWithin = deriv} for \(t > 0\). & Proved (\texttt{leanchecker} OK) \\
+\code{cuspField_not_differentiableAt_zero_yet_fderiv_trace_zero} & Non-\(C^1\) cusp \(|x_0|e_0\) satisfies \texttt{fderiv}-trace \(= 0\) at \(0\), showing why \texttt{ContDiffOn} is essential. & Proved (\texttt{leanchecker} OK) \\
+\bottomrule
+\end{tabular}
+\caption{Summary of machine-checked audit theorems in \texttt{NavierStokesSpecAudit.lean} (Lean \texttt{v4.36.0}).}
+\label{tab:ns-audit}
+\end{table}
+
+\paragraph{AI \& Authorship Disclosure.}
+All mathematical credit belongs to Jean Leray, Charles Fefferman, and the authors of the forced Navier--Stokes breakdown and universal fluid computation works~\cite{leray1934mouvement,fefferman2006existence,openaimath2026family376}, and all upstream Lean~4 formalization credit belongs to the Google DeepMind \code{FormalConjectures} authors and \code{openai/math}. Large language models assisted with Lean~4 tactic iteration for \texttt{NavierStokesSpecAudit.lean} and LaTeX formatting; every theorem in \texttt{NavierStokesSpecAudit.lean} was deterministically verified by the Lean~\texttt{v4.36.0} kernel and external \texttt{leanchecker}, and reviewed in full by the author.
+
+\bibliographystyle{plainurl}
+\bibliography{references}
+
+\end{document}
