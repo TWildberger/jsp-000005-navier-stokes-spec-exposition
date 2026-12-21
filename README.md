@@ -20,3 +20,7 @@ lake exe cache get
 lake build NavierStokesSpecAudit
 lake env leanchecker --fresh NavierStokesSpecAudit
 ```
+
+## v2 Addendum — Four-Corner December 2026 Lean 4 Landscape (`FOUR_CORNER_EXPOSITION_V2.md`)
+
+- **`FOUR_CORNER_EXPOSITION_V2.md`** & **`NavierStokesFourCornerSpecAudit.lean`**: Comparative static-cone and 6-kernel verification audit across `openai/NavierStokesAndEuler` (forced Clay `(C)/(D)`), `Euler.Solution` (unforced 3D Euler + super-exponential viscous arrest), `lean-dojo/BlowupZoo` (weak Leray–Hopf non-uniqueness), and `tristanbuckmaster/navier-stokes` (full `2,264`-module clean rebuild closing Gate 3 + `235`-theorem dyadic/specification/obstruction bridge).

@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   verify-spec-audit:
-    name: Build NavierStokesSpecAudit.lean (Lean 4.36.0 + leanchecker)
+    name: Build NavierStokesSpecAudit & FourCornerSpecAudit (Lean 4.36.0 + leanchecker)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -25,8 +25,9 @@ jobs:
       - uses: leanprover/lean-action@v1
         with:
           build: false
-      - name: Fetch Mathlib cache, build NavierStokesSpecAudit, and replay via leanchecker
+      - name: Fetch Mathlib cache, build modules, and replay via leanchecker
         run: |
           lake exe cache get
-          lake build NavierStokesSpecAudit
+          lake build NavierStokesSpecAudit NavierStokesFourCornerSpecAudit
           lake env leanchecker --fresh NavierStokesSpecAudit
+          lake env leanchecker --fresh NavierStokesFourCornerSpecAudit

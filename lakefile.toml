@@ -1,6 +1,6 @@
 name = "NavierStokesSpecAudit"
-version = "0.1.0"
-defaultTargets = ["NavierStokesSpecAudit"]
+version = "0.2.0"
+defaultTargets = ["NavierStokesSpecAudit", "NavierStokesFourCornerSpecAudit"]
 
 [leanOptions]
 autoImplicit = false
@@ -13,3 +13,7 @@ rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 [[lean_lib]]
 name = "NavierStokesSpecAudit"
 roots = ["NavierStokesSpecAudit"]
+
+[[lean_lib]]
+name = "NavierStokesFourCornerSpecAudit"
+roots = ["NavierStokesFourCornerSpecAudit"]
