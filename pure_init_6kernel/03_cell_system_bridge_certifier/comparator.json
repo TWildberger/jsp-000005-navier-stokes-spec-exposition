@@ -1,0 +1,28 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "CellSystemBridgeCertifier.iabs_sq_eq_sq_and_nonneg",
+    "CellSystemBridgeCertifier.weighted_am_gm_cross_bound",
+    "CellSystemBridgeCertifier.sym4_gershgorin_l1_offdiag_lower_bound",
+    "CellSystemBridgeCertifier.lemma_B7_node_domination_B42",
+    "CellSystemBridgeCertifier.elim_tree_telescoping_lemma_B7",
+    "CellSystemBridgeCertifier.concrete_3node_4var_pivot_tree_certified",
+    "CellSystemBridgeCertifier.prop_B8_strict_positivity_on_Y_perp",
+    "CellSystemBridgeCertifier.prop_B8_free_unknown_complement_disjoint",
+    "CellSystemBridgeCertifier.sq_lt_imp_pos_lt_root_cleared",
+    "CellSystemBridgeCertifier.page70_contraction_2_cL_cw_M_lt_1_certified",
+    "CellSystemBridgeCertifier.page70_certificate_clauses_ball_and_newton_certified",
+    "CellSystemBridgeCertifier.schauder_ball_invariance_from_certificate_clauses",
+    "CellSystemBridgeCertifier.cubic_hermite_to_bernstein3_identity",
+    "CellSystemBridgeCertifier.bernstein3_partition_of_unity_and_nonneg",
+    "CellSystemBridgeCertifier.jetspline_hermite_interval_enclosure_sound",
+    "CellSystemBridgeCertifier.lemma_B6_exterior_cone_hardy_coercivity_B30"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

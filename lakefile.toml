@@ -1,6 +1,12 @@
 name = "NavierStokesSpecAudit"
-version = "0.2.0"
-defaultTargets = ["NavierStokesSpecAudit", "NavierStokesFourCornerSpecAudit"]
+version = "0.3.0"
+defaultTargets = [
+  "NavierStokesSpecAudit",
+  "NavierStokesFourCornerSpecAudit",
+  "ClusterAFeffermanAudit",
+  "ClusterBDSSObstruction",
+  "ClusterCCorotatingTaoBridge"
+]
 
 [leanOptions]
 autoImplicit = false
@@ -17,3 +23,15 @@ roots = ["NavierStokesSpecAudit"]
 [[lean_lib]]
 name = "NavierStokesFourCornerSpecAudit"
 roots = ["NavierStokesFourCornerSpecAudit"]
+
+[[lean_lib]]
+name = "ClusterAFeffermanAudit"
+roots = ["ClusterAFeffermanAudit"]
+
+[[lean_lib]]
+name = "ClusterBDSSObstruction"
+roots = ["ClusterBDSSObstruction"]
+
+[[lean_lib]]
+name = "ClusterCCorotatingTaoBridge"
+roots = ["ClusterCCorotatingTaoBridge"]

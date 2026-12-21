@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   verify-spec-audit:
-    name: Build NavierStokesSpecAudit & FourCornerSpecAudit (Lean 4.36.0 + leanchecker)
+    name: Build Mathlib & Pure-Init Navier-Stokes Audit Modules (Lean 4.36.0 + leanchecker)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -25,9 +25,17 @@ jobs:
       - uses: leanprover/lean-action@v1
         with:
           build: false
-      - name: Fetch Mathlib cache, build modules, and replay via leanchecker
+      - name: Fetch Mathlib cache, build root modules sequentially, and replay via leanchecker
         run: |
           lake exe cache get
-          lake build NavierStokesSpecAudit NavierStokesFourCornerSpecAudit
-          lake env leanchecker --fresh NavierStokesSpecAudit
-          lake env leanchecker --fresh NavierStokesFourCornerSpecAudit
+          for mod in NavierStokesSpecAudit NavierStokesFourCornerSpecAudit ClusterAFeffermanAudit ClusterBDSSObstruction ClusterCCorotatingTaoBridge; do
+            echo "=== Building and checking $mod ==="
+            lake build "$mod"
+            lake env leanchecker --fresh "$mod"
+          done
+      - name: Build all 9 standalone pure-Init Lean 4.36.0 prototype packages (134 theorems)
+        run: |
+          for pkg in pure_init_6kernel/*; do
+            echo "=== Building $pkg ==="
+            (cd "$pkg" && lake build Solution Audit)
+          done

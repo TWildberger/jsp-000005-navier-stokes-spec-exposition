@@ -1,0 +1,6 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages": [],
+ "name": "dyadic_cell_system_certifier",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

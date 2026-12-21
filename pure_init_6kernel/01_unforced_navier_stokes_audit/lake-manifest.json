@@ -1,0 +1,6 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages": [],
+ "name": "unforced_navier_stokes_formal",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

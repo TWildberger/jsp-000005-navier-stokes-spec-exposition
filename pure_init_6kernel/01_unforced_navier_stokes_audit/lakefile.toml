@@ -1,0 +1,12 @@
+name = "unforced_navier_stokes_formal"
+version = "0.1.0"
+defaultTargets = ["Challenge", "Solution", "Audit"]
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
+
+[[lean_lib]]
+name = "Audit"
