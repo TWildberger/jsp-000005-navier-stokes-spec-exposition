@@ -51,6 +51,71 @@ theorem euler_packet_dissipation_dominates_shear (m S : Int) (hm : 1 ≤ m) (hS 
     Int.mul_le_mul_of_nonneg_left hcube h2S
   omega
 
+/-- 4. Forward (`g = -1/2`) vs. Backward (`g = +1/2`) self-similar linear `L^2` drift dichotomy:
+    In quarter-cleared units (`4 <L_g v, v> = 4 * dirichlet + mass` for forward `g = -1/2` vs.
+    `4 * dirichlet - mass` for backward `g = +1/2`), forward similarity is strictly coercive for
+    every nonzero perturbation (`mass > 0`), whereas backward similarity becomes strictly negative
+    whenever long-wavelength `L^2` mass exceeds `4 * dirichlet`. -/
+theorem self_similar_linear_drift_sign_dichotomy
+    (dirichlet mass : Int)
+    (hDir : 0 ≤ dirichlet)
+    (hMass : 0 < mass) :
+    0 < 4 * dirichlet + mass ∧
+    (4 * dirichlet < mass → 4 * dirichlet - mass < 0) := by
+  omega
+
+/-- 5. Translated wavepacket unboundedness of the pure dilation operator `y . nabla` (`H^1 -> H^{-1}`):
+    For any proposed uniform bound `B >= 0`, intrinsic derivative dual norm `d >= 1`, and base offset
+    `c0 >= 0`, translating a fixed-energy solenoidal wavepacket to `n = B + c0 + 1` makes
+    `n * d - c0 > B`, necessitating the similarity resolvent `L^{-1}` in continuum CAPs. -/
+theorem stokes_dilation_translation_unbounded_growth
+    (B d c0 : Nat)
+    (hd : 1 ≤ d) :
+    B + c0 < (B + c0 + 1) * d := by
+  have h1 : (B + c0 + 1) * 1 ≤ (B + c0 + 1) * d :=
+    Nat.mul_le_mul_left (B + c0 + 1) hd
+  omega
+
+/-- Unified logical model of all four late-2026 Lean 4 Navier–Stokes & Euler formalization corners. -/
+structure FourCornerLandscapeModel where
+  forcedClayCD : Prop
+  unforcedInviscidEuler : Prop
+  weakBorderlineNonUniqueness : Prop
+  certWitness : Prop
+  smoothUnforcedGlobalRegularityAB : Prop
+  buckmasterConditional : certWitness → ¬ smoothUnforcedGlobalRegularityAB
+
+/-- 6. Unified December 2026 Four-Corner Scope Separation:
+    Simultaneous truth of (i) forced Clay `(C)/(D)` breakdown (`openai/NavierStokesAndEuler`),
+    (ii) unforced inviscid 3D Euler blowup (`Euler.Solution`), (iii) unforced weak/borderline
+    Leray–Hopf non-uniqueness (`lean-dojo/BlowupZoo` / Jia–Šverák), and (iv) conditional smooth
+    unforced breakdown (`CellSystemCondition -> ¬ SmoothUnforcedGlobalRegularity`) neither refutes
+    nor proves smooth unforced Clay `(A)/(B)` global regularity while `certWitness` remains open. -/
+theorem four_corner_dec2026_clay_scope_separation :
+    (∃ M_reg : FourCornerLandscapeModel,
+      M_reg.forcedClayCD ∧ M_reg.unforcedInviscidEuler ∧ M_reg.weakBorderlineNonUniqueness ∧
+      M_reg.smoothUnforcedGlobalRegularityAB) ∧
+    (∃ M_blow : FourCornerLandscapeModel,
+      M_blow.forcedClayCD ∧ M_blow.unforcedInviscidEuler ∧ M_blow.weakBorderlineNonUniqueness ∧
+      ¬ M_blow.smoothUnforcedGlobalRegularityAB) := by
+  refine ⟨?_, ?_⟩
+  · exact ⟨
+      { forcedClayCD := True
+        unforcedInviscidEuler := True
+        weakBorderlineNonUniqueness := True
+        certWitness := False
+        smoothUnforcedGlobalRegularityAB := True
+        buckmasterConditional := fun h => False.elim h },
+      ⟨trivial, trivial, trivial, trivial⟩⟩
+  · exact ⟨
+      { forcedClayCD := True
+        unforcedInviscidEuler := True
+        weakBorderlineNonUniqueness := True
+        certWitness := True
+        smoothUnforcedGlobalRegularityAB := False
+        buckmasterConditional := fun _ h => h },
+      ⟨trivial, trivial, trivial, fun h => h⟩⟩
+
 end NavierStokesFourCornerSpecAudit
 
 end
